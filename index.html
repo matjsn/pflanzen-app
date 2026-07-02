@@ -509,7 +509,12 @@ function markDone(id, type) {
   if (type === 'giessen') p.letzteGiessen = today;
   if (type === 'duengen') p.letzteDuengung = today;
   if (type === 'umtopfen') p.letztesUmtopfen = today;
-  savePlants();
+  try {
+    savePlants();
+  } catch (err) {
+    alert('Speichern fehlgeschlagen: ' + err.message);
+    return;
+  }
   render();
 }
 
@@ -562,16 +567,50 @@ document.getElementById('addBtn').addEventListener('click', () => openModal(null
 document.getElementById('cancelBtn').addEventListener('click', closeModal);
 modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
 
+// Verkleinert und komprimiert ein Bild, damit es wenig localStorage-Platz braucht
+// (Fotos direkt vom Handy sind oft 2-5 MB, das sprengt schnell das ~5-10 MB Limit).
+function compressImage(file, maxDimension, quality) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Datei konnte nicht gelesen werden'));
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Bild konnte nicht geladen werden'));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDimension || height > maxDimension) {
+          if (width >= height) {
+            height = Math.round(height * (maxDimension / width));
+            width = maxDimension;
+          } else {
+            width = Math.round(width * (maxDimension / height));
+            height = maxDimension;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 document.getElementById('f_foto').addEventListener('change', (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    editingPhotoData = ev.target.result;
-    photoPreview.src = editingPhotoData;
-    photoPreview.style.display = 'block';
-  };
-  reader.readAsDataURL(file);
+  compressImage(file, 800, 0.75)
+    .then((dataUrl) => {
+      editingPhotoData = dataUrl;
+      photoPreview.src = editingPhotoData;
+      photoPreview.style.display = 'block';
+    })
+    .catch((err) => {
+      alert('Foto konnte nicht verarbeitet werden: ' + err.message);
+    });
 });
 
 plantForm.addEventListener('submit', (e) => {
@@ -610,7 +649,11 @@ plantForm.addEventListener('submit', (e) => {
     closeModal();
     render();
   } catch (err) {
-    alert('Speichern fehlgeschlagen: ' + err.message);
+    if (err && (err.name === 'QuotaExceededError' || /quota/i.test(err.message || ''))) {
+      alert('Der Speicher ist voll. Das passiert meist, wenn viele/große Fotos gespeichert sind. Exportiere am besten zuerst ein Backup, entferne dann bei ein paar Pflanzen das Foto (bearbeiten → Foto weglassen) und versuche es erneut.');
+    } else {
+      alert('Speichern fehlgeschlagen: ' + err.message);
+    }
   }
 });
 
