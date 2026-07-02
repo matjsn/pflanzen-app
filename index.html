@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Meine Pflanzen</title>
+
+<!-- PWA / Homescreen (iOS) -->
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pflanzen">
+<meta name="theme-color" content="#4a7c59">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+
+<style>
+  :root {
+    --green: #4a7c59;
+    --green-dark: #345c3f;
+    --green-light: #e8f0e6;
+    --bg: #f7f6f2;
+    --card: #ffffff;
+    --text: #2c2c26;
+    --muted: #7a7a70;
+    --red: #c0524a;
+    --red-bg: #fbe9e7;
+    --yellow: #b8860b;
+    --yellow-bg: #fdf3d9;
+    --ok: #4a7c59;
+    --ok-bg: #e8f0e6;
+    --border: #e2e0d8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  header {
+    background: var(--green);
+    color: white;
+    padding: calc(24px + env(safe-area-inset-top)) 20px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  header .actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  button {
+    cursor: pointer;
+    font-family: inherit;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    padding: 9px 14px;
+    transition: opacity 0.15s;
+  }
+  button:hover { opacity: 0.85; }
+  .btn-primary { background: white; color: var(--green-dark); font-weight: 600; }
+  .btn-secondary { background: rgba(255,255,255,0.18); color: white; }
+  .btn-small { padding: 6px 10px; font-size: 0.8rem; }
+  .container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  .summary-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .summary-chip {
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .chip-red { background: var(--red-bg); color: var(--red); }
+  .chip-yellow { background: var(--yellow-bg); color: var(--yellow); }
+  .chip-green { background: var(--ok-bg); color: var(--ok); }
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 10px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+  }
+  .card-photo {
+    height: 140px;
+    background: var(--green-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    overflow: hidden;
+    position: relative;
+  }
+  .card-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .card-body { padding: 14px 16px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .card-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .card-title-row h3 { margin: 0; font-size: 1.1rem; }
+  .card-meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  .icon-btn {
+    background: none;
+    border: none;
+    padding: 4px;
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1;
+  }
+  .icon-btn:hover { color: var(--text); }
+  .task-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+  }
+  .task-row.red { background: var(--red-bg); }
+  .task-row.yellow { background: var(--yellow-bg); }
+  .task-row.green { background: var(--ok-bg); }
+  .task-row.off { background: #f0f0ec; color: var(--muted); }
+  .task-label { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+  .task-status { font-size: 0.78rem; opacity: 0.85; }
+  .task-row.red .task-label, .task-row.red .task-status { color: var(--red); }
+  .task-row.yellow .task-label, .task-row.yellow .task-status { color: var(--yellow); }
+  .task-row.green .task-label, .task-row.green .task-status { color: var(--ok); }
+  .done-btn {
+    background: white;
+    border: 1px solid currentColor;
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .notes {
+    font-size: 0.82rem;
+    color: var(--muted);
+    border-top: 1px dashed var(--border);
+    padding-top: 8px;
+    white-space: pre-wrap;
+  }
+  /* Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 14px;
+    max-width: 480px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+  }
+  .modal h2 { margin-top: 0; }
+  .form-group { margin-bottom: 14px; }
+  .form-row { display: flex; gap: 10px; }
+  .form-row .form-group { flex: 1; }
+  label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 5px;
+    color: var(--muted);
+  }
+  input[type="text"], input[type="number"], input[type="date"], select, textarea {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    background: var(--bg);
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  .modal-actions {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+    gap: 10px;
+  }
+  .modal-actions .right { display: flex; gap: 8px; }
+  .btn-danger { background: var(--red-bg); color: var(--red); }
+  .btn-plain { background: #eee; color: var(--text); }
+  .photo-input-row { display: flex; gap: 8px; align-items: center; }
+  .photo-preview { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; background: var(--green-light); }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.78rem;
+    padding: 20px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌿 Meine Pflanzen</h1>
+  <div class="actions">
+    <button class="btn-secondary btn-small" id="exportBtn">Exportieren</button>
+    <button class="btn-secondary btn-small" id="importBtn">Importieren</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none">
+    <button class="btn-primary" id="addBtn">+ Neue Pflanze</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="summary-bar" id="summaryBar"></div>
+  <div id="content"></div>
+</div>
+
+<footer>Daten werden lokal in diesem Browser gespeichert. Regelmäßig exportieren für ein Backup.</footer>
+
+<!-- Modal -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h2 id="modalTitle">Neue Pflanze</h2>
+    <form id="plantForm">
+      <input type="hidden" id="plantId">
+
+      <div class="form-group">
+        <label>Name *</label>
+        <input type="text" id="f_name" required placeholder="z.B. Monstera Wohnzimmer">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Standort</label>
+          <input type="text" id="f_standort" placeholder="z.B. Fensterbank Küche">
+        </div>
+        <div class="form-group">
+          <label>Lichtbedarf</label>
+          <select id="f_licht">
+            <option value="wenig">Wenig Licht</option>
+            <option value="mittel" selected>Mittel / hell, indirekt</option>
+            <option value="viel">Viel / direkte Sonne</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Gieß-Intervall (Tage)</label>
+          <input type="number" id="f_giessIntervall" min="0" placeholder="z.B. 7">
+        </div>
+        <div class="form-group">
+          <label>Zuletzt gegossen</label>
+          <input type="date" id="f_letzteGiessen">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Dünge-Intervall (Tage, leer = kein Dünger)</label>
+          <input type="number" id="f_duengeIntervall" min="0" placeholder="z.B. 30">
+        </div>
+        <div class="form-group">
+          <label>Zuletzt gedüngt</label>
+          <input type="date" id="f_letzteDuengung">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Umtopf-Intervall (Monate, leer = nicht geplant)</label>
+          <input type="number" id="f_umtopfIntervall" min="0" placeholder="z.B. 12">
+        </div>
+        <div class="form-group">
+          <label>Zuletzt umgetopft</label>
+          <input type="date" id="f_letztesUmtopfen">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Foto</label>
+        <div class="photo-input-row">
+          <img id="photoPreview" class="photo-preview" src="" style="display:none">
+          <input type="file" id="f_foto" accept="image/*">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Notizen</label>
+        <textarea id="f_notizen" placeholder="Beobachtungen, Besonderheiten..."></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-danger" id="deleteBtn" style="display:none">Pflanze löschen</button>
+        <div class="right">
+          <button type="button" class="btn-plain" id="cancelBtn">Abbrechen</button>
+          <button type="submit" class="btn-primary" style="background:var(--green); color:white;">Speichern</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'pflanzenAppData';
+let plants = [];
+let editingPhotoData = null;
+
+function loadPlants() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    plants = raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    plants = [];
+  }
+}
+function savePlants() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(plants));
+}
+function uid() {
+  return 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+}
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+function daysBetween(dateStr, refStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const r = new Date(refStr + 'T00:00:00');
+  return Math.round((r - d) / 86400000);
+}
+function addDays(dateStr, days) {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+// status: {state: 'red'|'yellow'|'green'|'off', text: string, dueDate: string|null}
+function computeTaskStatus(lastDate, intervalDays) {
+  if (!intervalDays || intervalDays <= 0) {
+    return { state: 'off', text: 'nicht geplant', dueInDays: null };
+  }
+  const today = todayStr();
+  if (!lastDate) {
+    return { state: 'red', text: 'noch nie erfasst', dueInDays: -999 };
+  }
+  const due = addDays(lastDate, intervalDays);
+  const diff = daysBetween(today, due); // positive = days until due, negative = overdue
+  let state;
+  if (diff < 0) state = 'red';
+  else if (diff <= 1) state = 'yellow';
+  else state = 'green';
+
+  let text;
+  if (diff < 0) text = `${Math.abs(diff)} Tag(e) überfällig`;
+  else if (diff === 0) text = 'heute fällig';
+  else text = `in ${diff} Tag(en) fällig`;
+
+  return { state, text, dueInDays: diff };
+}
+
+function urgencyScore(plant) {
+  const today = todayStr();
+  const g = computeTaskStatus(plant.letzteGiessen, plant.giessIntervall);
+  const d = computeTaskStatus(plant.letzteDuengung, plant.duengeIntervall);
+  const u = computeTaskStatus(plant.letztesUmtopfen, plant.umtopfIntervall ? plant.umtopfIntervall * 30 : 0);
+  const vals = [g, d, u].filter(s => s.dueInDays !== null).map(s => s.dueInDays);
+  return vals.length ? Math.min(...vals) : 9999;
+}
+
+function render() {
+  const content = document.getElementById('content');
+  const summaryBar = document.getElementById('summaryBar');
+
+  if (plants.length === 0) {
+    summaryBar.innerHTML = '';
+    content.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">🪴</div>
+        <p>Noch keine Pflanzen eingetragen.</p>
+        <p>Klick oben rechts auf <strong>+ Neue Pflanze</strong>, um loszulegen.</p>
+      </div>`;
+    return;
+  }
+
+  // summary counts
+  let redCount = 0, yellowCount = 0, greenCount = 0;
+  plants.forEach(p => {
+    const g = computeTaskStatus(p.letzteGiessen, p.giessIntervall);
+    const d = computeTaskStatus(p.letzteDuengung, p.duengeIntervall);
+    const u = computeTaskStatus(p.letztesUmtopfen, p.umtopfIntervall ? p.umtopfIntervall * 30 : 0);
+    [g, d, u].forEach(s => {
+      if (s.state === 'red') redCount++;
+      else if (s.state === 'yellow') yellowCount++;
+    });
+  });
+  summaryBar.innerHTML = `
+    <div class="summary-chip chip-red">🔴 ${redCount} überfällig</div>
+    <div class="summary-chip chip-yellow">🟡 ${yellowCount} bald fällig</div>
+    <div class="summary-chip chip-green">🌱 ${plants.length} Pflanze(n) insgesamt</div>
+  `;
+
+  const sorted = [...plants].sort((a, b) => urgencyScore(a) - urgencyScore(b));
+
+  content.innerHTML = `<div class="grid">${sorted.map(renderCard).join('')}</div>`;
+
+  // wire up buttons
+  sorted.forEach(p => {
+    document.getElementById('edit_' + p.id)?.addEventListener('click', () => openModal(p.id));
+    ['giessen', 'duengen', 'umtopfen'].forEach(type => {
+      document.getElementById(`done_${type}_${p.id}`)?.addEventListener('click', () => markDone(p.id, type));
+    });
+  });
+}
+
+function renderCard(p) {
+  const g = computeTaskStatus(p.letzteGiessen, p.giessIntervall);
+  const d = computeTaskStatus(p.letzteDuengung, p.duengeIntervall);
+  const u = computeTaskStatus(p.letztesUmtopfen, p.umtopfIntervall ? p.umtopfIntervall * 30 : 0);
+  const lichtLabel = { wenig: 'Wenig Licht', mittel: 'Hell, indirekt', viel: 'Viel / direkte Sonne' }[p.licht] || '';
+
+  return `
+    <div class="card">
+      <div class="card-photo">
+        ${p.foto ? `<img src="${p.foto}" alt="${escapeHtml(p.name)}">` : '🌿'}
+      </div>
+      <div class="card-body">
+        <div class="card-title-row">
+          <div>
+            <h3>${escapeHtml(p.name)}</h3>
+            <div class="card-meta">${escapeHtml(p.standort || '–')} · ${lichtLabel}</div>
+          </div>
+          <button class="icon-btn" id="edit_${p.id}" title="Bearbeiten">✏️</button>
+        </div>
+
+        ${renderTaskRow('giessen', '💧 Gießen', g, p.id)}
+        ${renderTaskRow('duengen', '🌾 Düngen', d, p.id)}
+        ${renderTaskRow('umtopfen', '🪴 Umtopfen', u, p.id)}
+
+        ${p.notizen ? `<div class="notes">${escapeHtml(p.notizen)}</div>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function renderTaskRow(type, label, status, id) {
+  if (status.state === 'off') {
+    return `<div class="task-row off"><span class="task-label">${label}</span><span class="task-status">nicht geplant</span></div>`;
+  }
+  return `
+    <div class="task-row ${status.state}">
+      <span class="task-label">${label}</span>
+      <span style="display:flex; align-items:center; gap:8px;">
+        <span class="task-status">${status.text}</span>
+        <button type="button" class="done-btn" id="done_${type}_${id}">Erledigt</button>
+      </span>
+    </div>
+  `;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str || '';
+  return div.innerHTML;
+}
+
+function markDone(id, type) {
+  const p = plants.find(x => x.id === id);
+  if (!p) return;
+  const today = todayStr();
+  if (type === 'giessen') p.letzteGiessen = today;
+  if (type === 'duengen') p.letzteDuengung = today;
+  if (type === 'umtopfen') p.letztesUmtopfen = today;
+  savePlants();
+  render();
+}
+
+// Modal handling
+const modalBackdrop = document.getElementById('modalBackdrop');
+const plantForm = document.getElementById('plantForm');
+const modalTitle = document.getElementById('modalTitle');
+const deleteBtn = document.getElementById('deleteBtn');
+const photoPreview = document.getElementById('photoPreview');
+
+function openModal(id) {
+  plantForm.reset();
+  photoPreview.style.display = 'none';
+  editingPhotoData = null;
+
+  if (id) {
+    const p = plants.find(x => x.id === id);
+    modalTitle.textContent = 'Pflanze bearbeiten';
+    document.getElementById('plantId').value = p.id;
+    document.getElementById('f_name').value = p.name || '';
+    document.getElementById('f_standort').value = p.standort || '';
+    document.getElementById('f_licht').value = p.licht || 'mittel';
+    document.getElementById('f_giessIntervall').value = p.giessIntervall || '';
+    document.getElementById('f_letzteGiessen').value = p.letzteGiessen || '';
+    document.getElementById('f_duengeIntervall').value = p.duengeIntervall || '';
+    document.getElementById('f_letzteDuengung').value = p.letzteDuengung || '';
+    document.getElementById('f_umtopfIntervall').value = p.umtopfIntervall || '';
+    document.getElementById('f_letztesUmtopfen').value = p.letztesUmtopfen || '';
+    document.getElementById('f_notizen').value = p.notizen || '';
+    editingPhotoData = p.foto || null;
+    if (p.foto) {
+      photoPreview.src = p.foto;
+      photoPreview.style.display = 'block';
+    }
+    deleteBtn.style.display = 'inline-block';
+  } else {
+    modalTitle.textContent = 'Neue Pflanze';
+    document.getElementById('plantId').value = '';
+    document.getElementById('f_letzteGiessen').value = todayStr();
+    deleteBtn.style.display = 'none';
+  }
+  modalBackdrop.classList.add('open');
+}
+
+function closeModal() {
+  modalBackdrop.classList.remove('open');
+}
+
+document.getElementById('addBtn').addEventListener('click', () => openModal(null));
+document.getElementById('cancelBtn').addEventListener('click', closeModal);
+modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
+
+document.getElementById('f_foto').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    editingPhotoData = ev.target.result;
+    photoPreview.src = editingPhotoData;
+    photoPreview.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+});
+
+plantForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const id = document.getElementById('plantId').value;
+  const data = {
+    name: document.getElementById('f_name').value.trim(),
+    standort: document.getElementById('f_standort').value.trim(),
+    licht: document.getElementById('f_licht').value,
+    giessIntervall: parseInt(document.getElementById('f_giessIntervall').value) || 0,
+    letzteGiessen: document.getElementById('f_letzteGiessen').value,
+    duengeIntervall: parseInt(document.getElementById('f_duengeIntervall').value) || 0,
+    letzteDuengung: document.getElementById('f_letzteDuengung').value,
+    umtopfIntervall: parseInt(document.getElementById('f_umtopfIntervall').value) || 0,
+    letztesUmtopfen: document.getElementById('f_letztesUmtopfen').value,
+    notizen: document.getElementById('f_notizen').value.trim(),
+    foto: editingPhotoData
+  };
+
+  if (!data.name) return;
+
+  if (id) {
+    const p = plants.find(x => x.id === id);
+    Object.assign(p, data);
+  } else {
+    data.id = uid();
+    plants.push(data);
+  }
+  savePlants();
+  closeModal();
+  render();
+});
+
+deleteBtn.addEventListener('click', () => {
+  const id = document.getElementById('plantId').value;
+  if (!id) return;
+  if (confirm('Diese Pflanze wirklich löschen?')) {
+    plants = plants.filter(x => x.id !== id);
+    savePlants();
+    closeModal();
+    render();
+  }
+});
+
+// Export / Import
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(plants, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `pflanzen-backup-${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('importBtn').addEventListener('click', () => {
+  document.getElementById('importFile').click();
+});
+document.getElementById('importFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (Array.isArray(imported)) {
+        if (confirm(`${imported.length} Pflanze(n) importieren? Das ersetzt die aktuellen Daten.`)) {
+          plants = imported;
+          savePlants();
+          render();
+        }
+      }
+    } catch (err) {
+      alert('Datei konnte nicht gelesen werden.');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+// init
+loadPlants();
+render();
+
+// Offline-Unterstützung
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+
+</body>
+</html>
