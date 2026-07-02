@@ -576,33 +576,42 @@ document.getElementById('f_foto').addEventListener('change', (e) => {
 
 plantForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  const id = document.getElementById('plantId').value;
-  const data = {
-    name: document.getElementById('f_name').value.trim(),
-    standort: document.getElementById('f_standort').value.trim(),
-    licht: document.getElementById('f_licht').value,
-    giessIntervall: parseInt(document.getElementById('f_giessIntervall').value) || 0,
-    letzteGiessen: document.getElementById('f_letzteGiessen').value,
-    duengeIntervall: parseInt(document.getElementById('f_duengeIntervall').value) || 0,
-    letzteDuengung: document.getElementById('f_letzteDuengung').value,
-    umtopfIntervall: parseInt(document.getElementById('f_umtopfIntervall').value) || 0,
-    letztesUmtopfen: document.getElementById('f_letztesUmtopfen').value,
-    notizen: document.getElementById('f_notizen').value.trim(),
-    foto: editingPhotoData
-  };
+  try {
+    const id = document.getElementById('plantId').value;
+    const data = {
+      name: document.getElementById('f_name').value.trim(),
+      standort: document.getElementById('f_standort').value.trim(),
+      licht: document.getElementById('f_licht').value,
+      giessIntervall: parseInt(document.getElementById('f_giessIntervall').value) || 0,
+      letzteGiessen: document.getElementById('f_letzteGiessen').value,
+      duengeIntervall: parseInt(document.getElementById('f_duengeIntervall').value) || 0,
+      letzteDuengung: document.getElementById('f_letzteDuengung').value,
+      umtopfIntervall: parseInt(document.getElementById('f_umtopfIntervall').value) || 0,
+      letztesUmtopfen: document.getElementById('f_letztesUmtopfen').value,
+      notizen: document.getElementById('f_notizen').value.trim(),
+      foto: editingPhotoData
+    };
 
-  if (!data.name) return;
+    if (!data.name) {
+      const nameField = document.getElementById('f_name');
+      nameField.focus();
+      alert('Bitte einen Namen für die Pflanze eingeben.');
+      return;
+    }
 
-  if (id) {
-    const p = plants.find(x => x.id === id);
-    Object.assign(p, data);
-  } else {
-    data.id = uid();
-    plants.push(data);
+    if (id) {
+      const p = plants.find(x => x.id === id);
+      Object.assign(p, data);
+    } else {
+      data.id = uid();
+      plants.push(data);
+    }
+    savePlants();
+    closeModal();
+    render();
+  } catch (err) {
+    alert('Speichern fehlgeschlagen: ' + err.message);
   }
-  savePlants();
-  closeModal();
-  render();
 });
 
 deleteBtn.addEventListener('click', () => {
@@ -655,13 +664,6 @@ document.getElementById('importFile').addEventListener('change', (e) => {
 // init
 loadPlants();
 render();
-
-// Offline-Unterstützung
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  });
-}
 </script>
 
 </body>
